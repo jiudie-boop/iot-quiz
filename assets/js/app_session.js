@@ -93,45 +93,149 @@ function startQuiz(quizId, resume) {
   startSession({ mode: 'quiz', title: z.title, quizId: quizId, ids: z.questions, startPos: start });
 }
 
-var RANDOM_PRACTICE_TOTAL = 60;
+var RANDOM_PRACTICE_COMPOSE = { single: 40, multi: 20, judge: 40 };
+var RANDOM_EXAM_COMPOSE = { single: 40, multi: 20, judge: 40, essay: 4 };
+var ESSAY_PRACTICE_TOTAL = 4;
+
+function sumCompose(compose) {
+  var n = 0;
+  Object.keys(compose).forEach(function (k) { n += compose[k]; });
+  return n;
+}
+
+var RANDOM_PRACTICE_TOTAL = sumCompose(RANDOM_PRACTICE_COMPOSE);
+var RANDOM_EXAM_TOTAL = sumCompose(RANDOM_EXAM_COMPOSE);
+
+function fairSpread(total, keys, capOf) {
+  var counts = {};
+  keys.forEach(function (k) { counts[k] = 0; });
+  for (var n = 0; n < total; n++) {
+    var min = Infinity, cands = [];
+    keys.forEach(function (k) {
+      if (counts[k] >= capOf(k)) return;
+      if (counts[k] < min) { min = counts[k]; cands = [k]; }
+      else if (counts[k] === min) cands.push(k);
+    });
+    if (!cands.length) return null;
+    counts[cands[Math.floor(Math.random() * cands.length)]]++;
+  }
+  return counts;
+}
+
+function allocateByQuiz(compose) {
+  var quizzes = DB.quizzes;
+  var types = Object.keys(compose);
+  var pools = [], avail = [];
+  quizzes.forEach(function (z) {
+    var byType = {};
+    types.forEach(function (t) { byType[t] = []; });
+    (z.questions || []).forEach(function (id) {
+      var q = QMAP[id];
+      if (q && byType[q.type]) byType[q.type].push(id);
+    });
+    var a = {};
+    types.forEach(function (t) { a[t] = byType[t].length; });
+    pools.push(byType);
+    avail.push(a);
+  });
+  var quotas = {}, total = 0;
+  types.forEach(function (t) {
+    var n = 0;
+    avail.forEach(function (a) { n += a[t]; });
+    quotas[t] = Math.min(compose[t], n);
+    total += quotas[t];
+  });
+  if (!total) return null;
+  var activeTypes = types.filter(function (t) { return quotas[t] > 0; });
+  var keys = quizzes.map(function (_, i) { return i; });
+  var x = [];
+  keys.forEach(function (qi) {
+    x[qi] = {};
+    activeTypes.forEach(function (t) { x[qi][t] = 0; });
+  });
+  var failed = false;
+  activeTypes.forEach(function (t) {
+    var eligible = keys.filter(function (qi) { return avail[qi][t] > 0; });
+    var dist = fairSpread(quotas[t], eligible, function (qi) { return avail[qi][t]; });
+    if (!dist) { failed = true; return; }
+    eligible.forEach(function (qi) { x[qi][t] = dist[qi]; });
+  });
+  if (failed) return null;
+  var targets = fairSpread(total, keys, function (qi) {
+    var c = 0;
+    activeTypes.forEach(function (t) { c += avail[qi][t]; });
+    return c;
+  });
+  if (!targets) return null;
+  for (var step = 0; step < total * 2; step++) {
+    var over = [], under = [];
+    keys.forEach(function (qi) {
+      var c = 0;
+      activeTypes.forEach(function (t) { c += x[qi][t]; });
+      if (c > targets[qi]) over.push(qi);
+      else if (c < targets[qi]) under.push(qi);
+    });
+    if (!over.length || !under.length) break;
+    var moves = [];
+    over.forEach(function (o) {
+      under.forEach(function (u) {
+        activeTypes.forEach(function (t) {
+          if (x[o][t] > 0 && x[u][t] < avail[u][t]) moves.push([o, u, t]);
+        });
+      });
+    });
+    if (!moves.length) return null;
+    var mv = moves[Math.floor(Math.random() * moves.length)];
+    x[mv[0]][mv[2]]--;
+    x[mv[1]][mv[2]]++;
+  }
+  var balanced = keys.every(function (qi) {
+    var c = 0;
+    activeTypes.forEach(function (t) { c += x[qi][t]; });
+    return c === targets[qi];
+  });
+  if (!balanced) return null;
+  var out = {};
+  activeTypes.forEach(function (t) { out[t] = []; });
+  keys.forEach(function (qi) {
+    activeTypes.forEach(function (t) {
+      var k = x[qi][t];
+      if (!k) return;
+      shuffle(pools[qi][t]).slice(0, k).forEach(function (id) { out[t].push(id); });
+    });
+  });
+  return out;
+}
+
+function pickByCompose(compose) {
+  var byType = allocateByQuiz(compose);
+  if (byType) return byType;
+  var out = {};
+  Object.keys(compose).forEach(function (t) {
+    var pool = ALL_Q.filter(function (q) { return q.type === t; }).map(function (q) { return q.id; });
+    out[t] = shuffle(pool).slice(0, compose[t]);
+  });
+  return out;
+}
 
 function buildRandomPracticeIds() {
-  var pools = [];
-  DB.quizzes.forEach(function (z) {
-    var ids = shuffle(z.questions.filter(function (id) {
-      var q = QMAP[id];
-      return q && q.type !== 'essay';
-    }));
-    if (ids.length) pools.push(ids);
+  var byType = pickByCompose(RANDOM_PRACTICE_COMPOSE);
+  var ids = [];
+  Object.keys(RANDOM_PRACTICE_COMPOSE).forEach(function (t) {
+    ids = ids.concat(byType[t] || []);
   });
-  var available = pools.reduce(function (n, ids) { return n + ids.length; }, 0);
-  var total = Math.min(RANDOM_PRACTICE_TOTAL, available);
-  if (!pools.length || !total) return [];
-  var base = Math.floor(total / pools.length);
-  var extra = total - base * pools.length;
-  var bonus = {};
-  shuffle(pools.map(function (_, i) { return i; })).slice(0, extra).forEach(function (i) { bonus[i] = true; });
-  var picked = [], remainders = [];
-  pools.forEach(function (ids, i) {
-    var quota = Math.min(ids.length, base + (bonus[i] ? 1 : 0));
-    for (var k = 0; k < quota; k++) picked.push(ids[k]);
-    for (var j = quota; j < ids.length; j++) remainders.push(ids[j]);
-  });
-  if (picked.length < total) {
-    var fill = shuffle(remainders);
-    for (var f = 0; f < fill.length && picked.length < total; f++) picked.push(fill[f]);
-  }
-  return shuffle(picked);
+  return shuffle(ids);
 }
 
 function startRandomPractice() {
   var ids = buildRandomPracticeIds();
-  if (!ids.length) { showToast('题库中暂无选择题或判断题'); return; }
+  if (!ids.length) { showToast('题库中暂无单选题、多选题或判断题'); return; }
   startSession({ mode: 'random', title: '随机练习 · ' + ids.length + ' 题', ids: ids });
 }
 
 function startEssayPractice() {
-  var ids = ALL_Q.filter(function (q) { return q.type === 'essay'; }).map(function (q) { return q.id; });
+  var byType = pickByCompose({ essay: ESSAY_PRACTICE_TOTAL });
+  var ids = shuffle(byType.essay || []);
   if (!ids.length) { showToast('题库中暂无简答题'); return; }
   startSession({ mode: 'essay', title: '简答题练习 · ' + ids.length + ' 题', ids: ids });
 }
@@ -167,7 +271,12 @@ function startExamQuiz(quizId) {
 }
 
 function startRandomExam() {
-  var ids = shuffle(ALL_Q.map(function (q) { return q.id; })).slice(0, Math.min(20, ALL_Q.length));
+  var byType = pickByCompose(RANDOM_EXAM_COMPOSE);
+  var ids = [];
+  Object.keys(RANDOM_EXAM_COMPOSE).forEach(function (t) {
+    ids = ids.concat(shuffle(byType[t] || []));
+  });
+  if (!ids.length) { showToast('题库中暂无题目'); return; }
   startSession({ mode: 'exam', title: '随机模拟考试 · ' + ids.length + ' 题', ids: ids });
 }
 

@@ -72,15 +72,15 @@ function renderToolCards(st) {
     {
       ico: 'target',
       title: '随机练习',
-      desc: '从 ' + DB.quizzes.length + ' 套随堂练习中平均抽取 ' + RANDOM_PRACTICE_TOTAL + ' 道选择/判断题（每套 4–5 题，不含简答题），提交后即时判分。',
-      chips: [RANDOM_PRACTICE_TOTAL + ' 题', '每套 4–5 题'],
+      desc: '从 ' + DB.quizzes.length + ' 套随堂练习中平均抽取单选 ' + RANDOM_PRACTICE_COMPOSE.single + ' 道、多选 ' + RANDOM_PRACTICE_COMPOSE.multi + ' 道、判断 ' + RANDOM_PRACTICE_COMPOSE.judge + ' 道，共 ' + RANDOM_PRACTICE_TOTAL + ' 道客观题（不含简答题），提交后即时判分。',
+      chips: ['单选 ' + RANDOM_PRACTICE_COMPOSE.single, '多选 ' + RANDOM_PRACTICE_COMPOSE.multi, '判断 ' + RANDOM_PRACTICE_COMPOSE.judge, '每套 ' + Math.floor(RANDOM_PRACTICE_TOTAL / DB.quizzes.length) + '–' + Math.ceil(RANDOM_PRACTICE_TOTAL / DB.quizzes.length) + ' 题'],
       btn: '<button class="btn btn-primary" data-act="start-random">' + icon('play', 15) + ' 开始练习</button>'
     },
     {
       ico: 'edit',
       title: '简答题练习',
-      desc: '集中练习全部简答题：先写下答题要点，再对照参考答案自评。',
-      chips: [essayCount + ' 题', '自评'],
+      desc: '从全部 ' + essayCount + ' 道简答题中按随堂练习平均随机抽取 ' + Math.min(ESSAY_PRACTICE_TOTAL, essayCount) + ' 道：先写下答题要点，再对照参考答案自评。',
+      chips: ['随机 ' + Math.min(ESSAY_PRACTICE_TOTAL, essayCount) + ' 题', '自评'],
       btn: '<button class="btn btn-primary" data-act="start-essay">' + icon('edit', 15) + ' 开始练习</button>'
     },
     {
@@ -132,10 +132,10 @@ function renderHome() {
     '<div class="hero-main">' +
       '<div class="hero-kicker">' + icon('target', 14) + ' ' + esc(DB.course) + ' · 随堂练习</div>' +
       '<h1>刷题，让每一次练习都有迹可循</h1>' +
-      '<p>共收录 ' + st.total + ' 道题、' + DB.quizzes.length + ' 套随堂练习，支持顺序练习、随机 ' + RANDOM_PRACTICE_TOTAL + ' 题、简答题专项、模拟考试、错题本、收藏夹与背题模式。学习记录保存在本机浏览器中。</p>' +
+      '<p>共收录 ' + st.total + ' 道题、' + DB.quizzes.length + ' 套随堂练习，支持顺序练习、随机 ' + RANDOM_PRACTICE_TOTAL + ' 题（按随堂练习平均抽取单选 ' + RANDOM_PRACTICE_COMPOSE.single + ' / 多选 ' + RANDOM_PRACTICE_COMPOSE.multi + ' / 判断 ' + RANDOM_PRACTICE_COMPOSE.judge + '）、简答题专项（随机 ' + ESSAY_PRACTICE_TOTAL + ' 题）、模拟考试（' + RANDOM_EXAM_TOTAL + ' 题，含简答 ' + RANDOM_EXAM_COMPOSE.essay + ' 题）、错题本、收藏夹与背题模式。学习记录保存在本机浏览器中。</p>' +
       '<div class="hero-actions">' +
-        '<button class="btn btn-lg btn-white" data-act="start-random">' + icon('play', 16) + ' 开始随机练习</button>' +
-        '<button class="btn btn-lg btn-outline" data-act="start-exam-random">' + icon('clock', 16) + ' 随机模拟考试</button>' +
+        '<button class="btn btn-lg btn-white" data-act="start-random" title="单选 ' + RANDOM_PRACTICE_COMPOSE.single + ' + 多选 ' + RANDOM_PRACTICE_COMPOSE.multi + ' + 判断 ' + RANDOM_PRACTICE_COMPOSE.judge + '，按随堂练习平均抽取">' + icon('play', 16) + ' 开始随机练习</button>' +
+        '<button class="btn btn-lg btn-outline" data-act="start-exam-random" title="单选 ' + RANDOM_EXAM_COMPOSE.single + ' + 多选 ' + RANDOM_EXAM_COMPOSE.multi + ' + 判断 ' + RANDOM_EXAM_COMPOSE.judge + ' + 简答 ' + RANDOM_EXAM_COMPOSE.essay + '，按随堂练习平均抽取">' + icon('clock', 16) + ' 随机模拟考试</button>' +
         '<button class="btn btn-lg btn-outline" data-act="start-recite-all">' + icon('bookOpen', 16) + ' 全库背题</button>' +
       '</div>' +
     '</div>' + ring +

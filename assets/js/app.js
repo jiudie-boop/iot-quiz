@@ -48,6 +48,7 @@ document.addEventListener('click', function (e) {
     case 'nav': navTo(el.getAttribute('data-view') || 'home'); break;
     case 'toggle-theme': toggleTheme(); break;
     case 'start-random': startRandomPractice(); break;
+    case 'start-essay': startEssayPractice(); break;
     case 'start-exam-random': startRandomExam(); break;
     case 'start-recite-all': startReciteAll(); break;
     case 'start-quiz': startQuiz(el.getAttribute('data-id'), el.getAttribute('data-resume') === '1'); break;

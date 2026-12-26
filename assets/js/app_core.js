@@ -8,7 +8,7 @@ var QUIZ_BY_ID = {};
 DB.quizzes.forEach(function (z) { QUIZ_BY_ID[z.id] = z; });
 
 var TYPE_LBL = { single: '单选题', multi: '多选题', judge: '判断题', essay: '简答题' };
-var MODE_LBL = { quiz: '随堂练习', random: '随机练习', wrong: '错题练习', fav: '收藏练习', exam: '模拟考试', recite: '背题模式' };
+var MODE_LBL = { quiz: '随堂练习', random: '随机练习', wrong: '错题练习', fav: '收藏练习', essay: '简答题练习', exam: '模拟考试', recite: '背题模式' };
 var STORE_KEY = 'iot_quiz_v1';
 
 var IC_PATHS = {

@@ -66,13 +66,22 @@ function renderQuizCard(quiz, idx) {
 }
 
 function renderToolCards(st) {
+  var essayCount = 0;
+  ALL_Q.forEach(function (q) { if (q.type === 'essay') essayCount++; });
   var items = [
     {
       ico: 'target',
       title: '随机练习',
-      desc: '从全库随机抽取 20 道题，快速检验掌握程度，提交后即时判分。',
-      chips: ['20 题', '即时判分'],
+      desc: '从 ' + DB.quizzes.length + ' 套随堂练习中平均抽取 ' + RANDOM_PRACTICE_TOTAL + ' 道选择/判断题（每套 4–5 题，不含简答题），提交后即时判分。',
+      chips: [RANDOM_PRACTICE_TOTAL + ' 题', '每套 4–5 题'],
       btn: '<button class="btn btn-primary" data-act="start-random">' + icon('play', 15) + ' 开始练习</button>'
+    },
+    {
+      ico: 'edit',
+      title: '简答题练习',
+      desc: '集中练习全部简答题：先写下答题要点，再对照参考答案自评。',
+      chips: [essayCount + ' 题', '自评'],
+      btn: '<button class="btn btn-primary" data-act="start-essay">' + icon('edit', 15) + ' 开始练习</button>'
     },
     {
       ico: 'refresh',
@@ -123,7 +132,7 @@ function renderHome() {
     '<div class="hero-main">' +
       '<div class="hero-kicker">' + icon('target', 14) + ' ' + esc(DB.course) + ' · 随堂练习</div>' +
       '<h1>刷题，让每一次练习都有迹可循</h1>' +
-      '<p>共收录 ' + st.total + ' 道题、' + DB.quizzes.length + ' 套随堂练习，支持顺序练习、随机练习、模拟考试、错题本、收藏夹与背题模式。学习记录保存在本机浏览器中。</p>' +
+      '<p>共收录 ' + st.total + ' 道题、' + DB.quizzes.length + ' 套随堂练习，支持顺序练习、随机 ' + RANDOM_PRACTICE_TOTAL + ' 题、简答题专项、模拟考试、错题本、收藏夹与背题模式。学习记录保存在本机浏览器中。</p>' +
       '<div class="hero-actions">' +
         '<button class="btn btn-lg btn-white" data-act="start-random">' + icon('play', 16) + ' 开始随机练习</button>' +
         '<button class="btn btn-lg btn-outline" data-act="start-exam-random">' + icon('clock', 16) + ' 随机模拟考试</button>' +

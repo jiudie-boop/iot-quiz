@@ -235,7 +235,7 @@ function renderResult() {
   '</div>';
 
   var subParts = [MODE_LBL[r.mode] || '练习', '共 ' + r.ids.length + ' 题'];
-  if (r.essayCount) subParts.push('客观题 ' + r.objectiveTotal + ' 道');
+  if (r.essayCount && r.objectiveTotal) subParts.push('客观题 ' + r.objectiveTotal + ' 道');
   subParts.push(fmtDateTime(r.ts));
 
   var stats = '<div class="res-stats">' +

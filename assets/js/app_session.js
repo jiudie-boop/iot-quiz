@@ -93,9 +93,47 @@ function startQuiz(quizId, resume) {
   startSession({ mode: 'quiz', title: z.title, quizId: quizId, ids: z.questions, startPos: start });
 }
 
+var RANDOM_PRACTICE_TOTAL = 60;
+
+function buildRandomPracticeIds() {
+  var pools = [];
+  DB.quizzes.forEach(function (z) {
+    var ids = shuffle(z.questions.filter(function (id) {
+      var q = QMAP[id];
+      return q && q.type !== 'essay';
+    }));
+    if (ids.length) pools.push(ids);
+  });
+  var available = pools.reduce(function (n, ids) { return n + ids.length; }, 0);
+  var total = Math.min(RANDOM_PRACTICE_TOTAL, available);
+  if (!pools.length || !total) return [];
+  var base = Math.floor(total / pools.length);
+  var extra = total - base * pools.length;
+  var bonus = {};
+  shuffle(pools.map(function (_, i) { return i; })).slice(0, extra).forEach(function (i) { bonus[i] = true; });
+  var picked = [], remainders = [];
+  pools.forEach(function (ids, i) {
+    var quota = Math.min(ids.length, base + (bonus[i] ? 1 : 0));
+    for (var k = 0; k < quota; k++) picked.push(ids[k]);
+    for (var j = quota; j < ids.length; j++) remainders.push(ids[j]);
+  });
+  if (picked.length < total) {
+    var fill = shuffle(remainders);
+    for (var f = 0; f < fill.length && picked.length < total; f++) picked.push(fill[f]);
+  }
+  return shuffle(picked);
+}
+
 function startRandomPractice() {
-  var ids = shuffle(ALL_Q.map(function (q) { return q.id; })).slice(0, Math.min(20, ALL_Q.length));
+  var ids = buildRandomPracticeIds();
+  if (!ids.length) { showToast('题库中暂无选择题或判断题'); return; }
   startSession({ mode: 'random', title: '随机练习 · ' + ids.length + ' 题', ids: ids });
+}
+
+function startEssayPractice() {
+  var ids = ALL_Q.filter(function (q) { return q.type === 'essay'; }).map(function (q) { return q.id; });
+  if (!ids.length) { showToast('题库中暂无简答题'); return; }
+  startSession({ mode: 'essay', title: '简答题练习 · ' + ids.length + ' 题', ids: ids });
 }
 
 function startWrongPractice() {

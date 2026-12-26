@@ -351,12 +351,19 @@ button:focus-visible {
 
 .tool-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
 }
-.tool-grid .quiz-card { min-width: 0; }
+.tool-grid .quiz-card { min-width: 0; padding: 16px 15px 14px; }
+.tool-grid .quiz-desc { font-size: 12.5px; }
+.tool-grid .quiz-actions { margin-top: auto; }
 .tool-grid .quiz-actions .btn { flex: 1 1 100%; }
-@media (max-width: 1000px) {
+@media (max-width: 1080px) {
+  .tool-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .tool-grid .quiz-card { padding: 18px 18px 16px; }
+  .tool-grid .quiz-desc { font-size: 13px; }
+}
+@media (max-width: 760px) {
   .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
